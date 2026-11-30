@@ -1,0 +1,71 @@
+# Aalpha PET Bottle Website + Admin Panel
+
+Mobile-first static site for Cloudflare Pages with a Supabase-powered admin panel and multi-company-ready product catalogue.
+
+## Package contents
+- `index.html` — public website
+- `admin/index.html` — secure admin login and product manager
+- `admin/admin.js` — Supabase Auth, company membership and product CRUD
+- `admin/config.js` — Supabase URL and public anon/publishable key placeholders
+- `supabase/schema.sql` — database, Row Level Security, image bucket and policies
+- `assets/aalpha-logo.png` — company logo
+- `_headers`, `robots.txt`
+
+## A. Configure Supabase
+1. Create a Supabase project.
+2. Open SQL Editor and run all of `supabase/schema.sql`.
+3. In Supabase Project Settings → API, copy the Project URL and publishable/anon key.
+4. Edit `admin/config.js`:
+   - `AALPHA_SUPABASE_URL` = your Project URL
+   - `AALPHA_SUPABASE_ANON_KEY` = your publishable/anon key
+   - Never use the `service_role` key in browser code.
+5. In Supabase Authentication → URL Configuration, add your Cloudflare Pages URL to Site URL and Redirect URLs. For local testing, add the local development URL if needed.
+
+## B. Create the first administrator
+1. In Supabase Authentication → Users, create the first user with email and password (or invite the user).
+2. Copy the user's UUID.
+3. In Table Editor, copy the Aalpha row UUID from `companies`.
+4. In SQL Editor, run the bootstrap `insert into public.company_admins...` statement at the bottom of `supabase/schema.sql`, replacing the UUID placeholders and assigning `super_admin`.
+5. Sign in at `https://YOUR-SITE/admin/`.
+
+## C. Add more administrators
+1. Create/invite the person under Supabase Authentication → Users.
+2. Copy their Auth user UUID and the relevant company UUID.
+3. Add a row to `public.company_admins` with role `admin` and `is_active=true`.
+4. They can sign in at `/admin/`. They only see products for companies where they have active membership.
+
+Supabase Auth handles passwords. Do not share admin passwords in chat or store them in GitHub.
+
+## D. Add products
+1. Sign in at `/admin/`.
+2. Choose the company (only assigned companies are shown).
+3. Click **Add product**.
+4. Enter product name, category, optional SKU, verified description/specifications and capacity.
+5. Select one main image (PNG/JPG/WebP, max 5 MB).
+6. Save as Published or Draft.
+7. Published products are available to the public catalogue database query; drafts are admin-only.
+
+## E. Cloudflare Pages deployment
+- Connect the GitHub repository to Cloudflare Pages.
+- Framework preset: None
+- Build command: blank
+- Build output directory: `/`
+- Root directory: `/`
+- Deploy branch: `main`
+- Every GitHub push triggers a new deployment.
+
+After deploy, test `/` and `/admin/`. The admin panel needs a valid Supabase project and at least one active admin membership.
+
+## Security model
+- Supabase Auth authenticates administrators.
+- Row Level Security limits product reads/writes by company membership.
+- Storage policies limit uploads/updates/deletes to assigned company admins; images are publicly readable for the public product catalogue.
+- Only the publishable/anon key belongs in browser configuration. Never commit service-role keys.
+- Multiple companies are supported by `companies` and `company_admins`; create additional company rows and assign admins as required.
+
+## Current implementation scope / limitations
+- Product manager supports one main image per product.
+- Product create/edit/delete, categories, descriptions, capacity, optional SKU/specifications, sort order and publish/draft status are supported.
+- Admin accounts are created/invited from Supabase Auth dashboard; role assignment is performed by a trusted project owner in SQL/Table Editor.
+- This package does not yet provide a self-service admin-invite screen, public quotation/enquiry database, PDF catalogue builder, or multi-company setup wizard.
+- Public site's current sample catalogue remains demo content until the public page is connected to the Supabase products table and sample data is replaced with approved Aalpha product data.
