@@ -69,3 +69,47 @@ After deploy, test `/` and `/admin/`. The admin panel needs a valid Supabase pro
 - Admin accounts are created/invited from Supabase Auth dashboard; role assignment is performed by a trusted project owner in SQL/Table Editor.
 - This package does not yet provide a self-service admin-invite screen, public quotation/enquiry database, PDF catalogue builder, or multi-company setup wizard.
 - Public site's current sample catalogue remains demo content until the public page is connected to the Supabase products table and sample data is replaced with approved Aalpha product data.
+
+
+# Multi-company platform upgrade (Main Admin + Business Owner Admin)
+
+This upgrade adds a private Main Admin page, owner account provisioning, per-company public website settings, company logo/cover images, and tenant-specific product catalogues. Existing blue/white glassmorphism styling is retained.
+
+## 1. Apply the database upgrade
+1. Open Supabase → SQL Editor.
+2. Run `supabase/multi_tenant_upgrade.sql` AFTER the original `supabase/schema.sql`.
+3. In Supabase → Authentication → Users, create the main administrator account using `sajeedsanju9562@gmail.com`. Set a new secure password there; do not put passwords in GitHub or website files.
+4. Run the bootstrap statement at the bottom of the upgrade SQL (it inserts that existing Auth user into `public.main_admins`). Verify a row exists in `public.main_admins`.
+
+## 2. Deploy the secure company-creation function
+The main admin creates Auth users, so this must happen on the server. The service-role key is used only by the Supabase Edge Function and must NEVER be put in `admin/config.js` or any browser file.
+
+From a machine with the Supabase CLI installed and linked to this project, deploy:
+
+```bash
+supabase functions deploy create-company-admin
+```
+
+The function uses the Supabase-provided `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY` environment secrets. Confirm those are available in Edge Function secrets/settings. Never paste the service-role key into the website.
+
+## 3. Main Admin access
+- On the public website, click the company logo six times within about 2.2 seconds.
+- This opens `/master-admin/`.
+- Sign in with the approved main-admin Auth account. The app also checks `public.main_admins`; the hidden click sequence is only a convenience, not the security control.
+- Create a company name, URL slug, owner email, and a temporary password (minimum 10 characters).
+- The panel creates the company, owner Auth account, company membership, and blank company profile.
+- It displays the public link in the form `https://YOUR-SITE/?company=company-slug`.
+
+## 4. Business Owner access
+- All owners use the same `/admin/` login page, but their active `company_admins` membership limits them to their company data.
+- They can manage products and edit website settings: company name, tagline, phone, WhatsApp, public email, address, homepage headline/description, about text, logo and cover image.
+- Product images remain managed in the catalogue panel. Public product lists show only published products.
+
+## 5. Deploy
+Commit and push the complete project folder to GitHub. Cloudflare Pages should deploy the static pages. Deploy the Edge Function separately using the Supabase CLI as above.
+
+## Security notes
+- Never hardcode the main-admin password or any owner password in source code.
+- The main-admin role is checked server-side by the Edge Function and in the Main Admin UI. The logo's six-click behavior does not grant access.
+- The Supabase service-role key must remain in Supabase Edge Function secrets only.
+- This is an initial company/owner provisioning workflow. For production use, add an owner first-login password-change flow, password reset, audit log, and account suspension controls.

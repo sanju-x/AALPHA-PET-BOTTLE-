@@ -42,6 +42,23 @@ footer{padding:22px 4px;color:#7b8fa0;font-size:12px}
 <div class="toolbar"><div class="field" style="min-width:220px;flex:1"><label>COMPANY</label><select id="companySelect"></select></div><button id="newProductBtn" class="btn">＋ Add product</button></div>
 <div id="productList" class="product-list"></div><div id="appStatus" class="status">Loading products…</div>
 </div>
+<div class="panel" id="companySettingsPanel">
+<h2>Website settings</h2><p class="muted">Update the information visitors see on your public company website.</p>
+<form id="companySettingsForm" class="grid">
+<div class="field"><label>COMPANY NAME</label><input id="publicCompanyName" maxlength="120" required></div>
+<div class="field"><label>TAGLINE</label><input id="publicTagline" maxlength="120" placeholder="e.g. Packaging solutions"></div>
+<div class="field"><label>PHONE NUMBER</label><input id="publicPhone" type="tel" placeholder="+91..."></div>
+<div class="field"><label>WHATSAPP NUMBER</label><input id="publicWhatsapp" type="tel" placeholder="+91..."></div>
+<div class="field"><label>PUBLIC EMAIL</label><input id="publicEmail" type="email"></div>
+<div class="field"><label>ADDRESS</label><input id="publicAddress" maxlength="250"></div>
+<div class="field full"><label>HOMEPAGE HEADLINE</label><input id="publicHeroTitle" maxlength="180" placeholder="Your company headline"></div>
+<div class="field full"><label>HOMEPAGE DESCRIPTION</label><textarea id="publicHeroDescription" maxlength="1000"></textarea></div>
+<div class="field full"><label>ABOUT THE COMPANY</label><textarea id="publicDescription" maxlength="2000"></textarea></div>
+<div class="field"><label>COMPANY LOGO (PNG/JPG/WEBP, MAX 8 MB)</label><input id="companyLogoFile" type="file" accept="image/png,image/jpeg,image/webp"><img id="companyLogoPreview" class="preview" alt="Logo preview"></div>
+<div class="field"><label>WEBSITE COVER IMAGE (PNG/JPG/WEBP, MAX 8 MB)</label><input id="companyCoverFile" type="file" accept="image/png,image/jpeg,image/webp"><img id="companyCoverPreview" class="preview" alt="Cover preview"></div>
+<div class="field full"><button class="btn" type="submit">Save website settings</button></div>
+</form><div id="companySettingsStatus" class="status">Changes appear on your public company link.</div>
+</div>
 <div class="panel hidden" id="editorPanel">
 <h2 id="editorTitle">Add product</h2>
 <form id="productForm" class="grid">

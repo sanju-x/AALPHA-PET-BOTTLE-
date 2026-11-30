@@ -101,8 +101,48 @@
     if(error){status("appStatus",error.message,true);return;}
     await loadProducts();
   }
+  async function loadCompanySettings() {
+    const company=companies.find(c=>c.id===currentCompany);
+    if(company) $("publicCompanyName").value=company.name||"";
+    const {data,error}=await supabase.from("company_profiles").select("*").eq("company_id",currentCompany).maybeSingle();
+    if(error) throw error;
+    const p=data||{};
+    $("publicTagline").value=p.tagline||""; $("publicPhone").value=p.phone||""; $("publicWhatsapp").value=p.whatsapp||"";
+    $("publicEmail").value=p.email||""; $("publicAddress").value=p.address||"";
+    $("publicHeroTitle").value=p.hero_title||""; $("publicHeroDescription").value=p.hero_description||""; $("publicDescription").value=p.description||"";
+    $("companyLogoPreview").src=p.logo_url||""; $("companyCoverPreview").src=p.cover_url||"";
+  }
+  async function uploadCompanyMedia(file,kind) {
+    if(!file) return null;
+    if(!["image/png","image/jpeg","image/webp"].includes(file.type)) throw new Error("Use PNG, JPG or WebP images.");
+    if(file.size>8*1024*1024) throw new Error("Each image must be 8 MB or smaller.");
+    const ext=file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg";
+    const path=`${currentCompany}/${kind}-${crypto.randomUUID()}.${ext}`;
+    const {error}=await supabase.storage.from("company-media").upload(path,file,{upsert:false,contentType:file.type});
+    if(error) throw error;
+    return supabase.storage.from("company-media").getPublicUrl(path).data.publicUrl;
+  }
+  async function saveCompanySettings(e) {
+    e.preventDefault(); const btn=$("companySettingsForm").querySelector('button[type="submit"]');btn.disabled=true;
+    try {
+      const company=companies.find(c=>c.id===currentCompany);
+      const {error:companyError}=await supabase.from("companies").update({name:$("publicCompanyName").value.trim()}).eq("id",currentCompany);
+      if(companyError) throw companyError;
+      if(company) company.name=$("publicCompanyName").value.trim();
+      const logo=await uploadCompanyMedia($("companyLogoFile").files[0],"logo");
+      const cover=await uploadCompanyMedia($("companyCoverFile").files[0],"cover");
+      const payload={company_id:currentCompany,tagline:$("publicTagline").value.trim()||null,phone:$("publicPhone").value.trim()||null,
+        whatsapp:$("publicWhatsapp").value.trim()||null,email:$("publicEmail").value.trim()||null,address:$("publicAddress").value.trim()||null,
+        hero_title:$("publicHeroTitle").value.trim()||null,hero_description:$("publicHeroDescription").value.trim()||null,
+        description:$("publicDescription").value.trim()||null,updated_at:new Date().toISOString()};
+      if(logo)payload.logo_url=logo;else if($("companyLogoPreview").src)payload.logo_url=$("companyLogoPreview").getAttribute("src");
+      if(cover)payload.cover_url=cover;else if($("companyCoverPreview").src)payload.cover_url=$("companyCoverPreview").getAttribute("src");
+      const {error}=await supabase.from("company_profiles").upsert(payload,{onConflict:"company_id"});if(error)throw error;
+      await loadCompanies();await loadCompanySettings();status("companySettingsStatus","Website settings saved successfully.");
+    } catch(err){status("companySettingsStatus",err.message||"Could not save settings.",true)} finally{btn.disabled=false}
+  }
   async function startSession(session) {
-    user=session.user; await loadCompanies(); showApp(); await loadProducts();
+    user=session.user; await loadCompanies(); showApp(); await loadProducts(); await loadCompanySettings();
   }
   async function init() {
     if(!configured()) {
@@ -123,8 +163,11 @@
     $("newProductBtn").addEventListener("click",resetEditor);
     $("cancelEditBtn").addEventListener("click",()=>$("editorPanel").classList.add("hidden"));
     $("productForm").addEventListener("submit",saveProduct);
+    $("companySettingsForm").addEventListener("submit",saveCompanySettings);
+    $("companyLogoFile").addEventListener("change",e=>{const f=e.target.files[0];if(f)$("companyLogoPreview").src=URL.createObjectURL(f)});
+    $("companyCoverFile").addEventListener("change",e=>{const f=e.target.files[0];if(f)$("companyCoverPreview").src=URL.createObjectURL(f)});
     $("imageFile").addEventListener("change",e=>{const f=e.target.files[0];if(f){const url=URL.createObjectURL(f);$("imagePreview").src=url}});
-    $("companySelect").addEventListener("change",async e=>{currentCompany=e.target.value;await loadProducts();$("editorPanel").classList.add("hidden")});
+    $("companySelect").addEventListener("change",async e=>{currentCompany=e.target.value;await loadProducts();await loadCompanySettings();$("editorPanel").classList.add("hidden")});
     supabase.auth.onAuthStateChange((_event,session)=>{if(!session)showLogin()});
   }
   init().catch(e=>status("loginStatus",e.message,true));

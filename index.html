@@ -55,7 +55,7 @@ body{color:var(--text)}
 </head>
 <body>
 <header class="wrap nav glass">
-  <a class="brand" href="#home" aria-label="Aalpha home"><img src="assets/aalpha-logo.png" alt="Aalpha PET Bottle logo"><span><strong>Aalpha PET Bottle</strong><small>Packaging solutions</small></span></a>
+  <a class="brand" id="brandLogo" href="#home" aria-label="Company home"><img src="assets/aalpha-logo.png" alt="Aalpha PET Bottle logo"><span><strong>Aalpha PET Bottle</strong><small>Packaging solutions</small></span></a>
   <button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch colour theme" title="Theme: System" onclick="cycleTheme()">◐ <span>System</span></button>
   <nav class="navlinks" aria-label="Main navigation"><a href="#products">Products</a><a href="#about">About</a><a href="#capabilities">Why Aalpha</a><a href="#contact" class="btn primary nav-cta" onclick="openEnquiry('General enquiry');return false">Get a Quote ↗</a></nav>
 </header>
@@ -98,23 +98,44 @@ function addProduct(id){if(!selected.includes(id))selected.push(id);renderProduc
 function openEnquiry(type){currentEnquiry=type;document.getElementById('modalTitle').textContent=type==='Request a catalogue'?'Request a catalogue':'Send an enquiry';document.getElementById('need').value=type==='Request a catalogue'?'Request a catalogue':type==='Sample request'?'Sample request':'Quotation request';updateSelected();document.getElementById('modalBackdrop').classList.add('show');document.body.style.overflow='hidden'}
 function updateSelected(){let names=selected.map(id=>products.find(p=>p.id===id)).filter(Boolean);document.getElementById('selectedList').innerHTML=names.length?'<strong>Selected products</strong><br>'+names.map(p=>'• '+p.name+' ('+p.id+')').join('<br>'):'No products selected yet. You can still send a general enquiry.'}
 function closeModal(){document.getElementById('modalBackdrop').classList.remove('show');document.body.style.overflow=''}
-function submitEnquiry(e){e.preventDefault();let names=selected.map(id=>products.find(p=>p.id===id)).filter(Boolean).map(p=>p.name+' ['+p.id+']').join(', ')||'Not specified';let msg=`Hello Aalpha PET Bottle, I would like to make an enquiry.\n\nName: ${document.getElementById('customerName').value}\nBusiness: ${document.getElementById('businessName').value||'Not provided'}\nPhone: ${document.getElementById('phone').value}\nEmail: ${document.getElementById('email').value||'Not provided'}\nEnquiry: ${document.getElementById('need').value}\nEstimated quantity: ${document.getElementById('quantity').value}\nProducts: ${names}\nRequirements: ${document.getElementById('notes').value||'Not provided'}\n\nNote: product codes marked DEMO are placeholders.`;let url='https://wa.me/919567064993?text='+encodeURIComponent(msg);window.open(url,'_blank','noopener');closeModal();toast('WhatsApp enquiry prepared. Confirm the contact number before launch.');}
-function whatsapp(){window.open('https://wa.me/919567064993?text='+encodeURIComponent('Hello Aalpha PET Bottle, I would like to know more about your products.'),'_blank','noopener')}
+function submitEnquiry(e){e.preventDefault();let names=selected.map(id=>products.find(p=>p.id===id)).filter(Boolean).map(p=>p.name+' ['+p.id+']').join(', ')||'Not specified';let msg=`Hello ${tenantName}, I would like to make an enquiry.\n\nName: ${document.getElementById('customerName').value}\nBusiness: ${document.getElementById('businessName').value||'Not provided'}\nPhone: ${document.getElementById('phone').value}\nEmail: ${document.getElementById('email').value||'Not provided'}\nEnquiry: ${document.getElementById('need').value}\nEstimated quantity: ${document.getElementById('quantity').value}\nProducts: ${names}\nRequirements: ${document.getElementById('notes').value||'Not provided'}\n\nNote: product codes marked DEMO are placeholders.`;let url='https://wa.me/'+tenantPhone+'?text='+encodeURIComponent(msg);window.open(url,'_blank','noopener');closeModal();toast('WhatsApp enquiry prepared. Confirm the contact number before launch.');}
+function whatsapp(){window.open('https://wa.me/'+tenantPhone+'?text='+encodeURIComponent('Hello '+tenantName+', I would like to know more about your products.'),'_blank','noopener')}
 function toast(text){let t=document.getElementById('toast');t.textContent=text;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2600)}
+let tenantCompany=null, tenantPhone='919567064993', tenantName='Aalpha PET Bottle';
 async function loadPublishedProducts(){
   try{
     const url=window.AALPHA_SUPABASE_URL||'', key=window.AALPHA_SUPABASE_ANON_KEY||'';
     if(!url.startsWith('https://')||url.includes('YOUR-PROJECT')||!key||key.includes('YOUR_SUPABASE')) return;
     const client=window.supabase.createClient(url,key);
-    const {data:companies}=await client.from('companies').select('id').eq('slug','aalpha').eq('is_active',true).limit(1);
-    if(!companies||!companies.length) return;
-    const {data,error}=await client.from('products').select('id,name,sku,category,description,specifications,capacity_ml,image_url,is_published').eq('company_id',companies[0].id).eq('is_published',true).order('sort_order').order('name');
-    if(error||!data||!data.length) return;
-    products=data.map(p=>({id:p.sku||p.id,name:p.name,category:p.category,type:p.category==='Caps & Closures'?'cap':'bottle',desc:p.description||'Contact us for product details.',spec:p.capacity_ml?`${p.capacity_ml} ml capacity`:((p.specifications||'Specifications available on request')),badge:p.category,image_url:p.image_url}));
+    const slug=new URLSearchParams(location.search).get('company')||'aalpha';
+    const {data:companies}=await client.from('companies').select('id,name,slug').eq('slug',slug).eq('is_active',true).limit(1);
+    if(!companies||!companies.length){products=[];renderProducts();document.querySelector('.hero h1').textContent='Company website unavailable';document.querySelector('.hero p').textContent='This company link is not active. Please contact the business.';return;}
+    tenantCompany=companies[0];tenantName=tenantCompany.name;
+    const {data:profile}=await client.from('company_profiles').select('*').eq('company_id',tenantCompany.id).maybeSingle();
+    const brand=document.querySelector('.brand');brand.querySelector('strong').textContent=tenantName;
+    document.querySelector('.footer-inner strong').textContent=tenantName;
+    document.querySelector('.footer-inner div:nth-child(3)').innerHTML=`© <span id="year">${new Date().getFullYear()}</span> ${tenantName}`;
+    document.title=`${tenantName} — Product Catalogue`;
+    if(profile){
+      if(profile.tagline)document.querySelector('.brand small').textContent=profile.tagline;
+      if(profile.hero_title)document.querySelector('.hero h1').textContent=profile.hero_title;
+      if(profile.hero_description)document.querySelector('.hero p').textContent=profile.hero_description;
+      if(profile.address)document.querySelector('.footer-inner div:first-child span').textContent=profile.address;
+      if(profile.logo_url)brand.querySelector('img').src=profile.logo_url;
+      if(profile.cover_url){const art=document.querySelector('.hero-art');art.style.background=`linear-gradient(#ffffffb8,#ffffffb8),url("${profile.cover_url}") center/cover`;art.style.borderRadius='28px';}
+      if(profile.phone){tenantPhone=profile.phone.replace(/\D/g,'');document.querySelector('.call').href='tel:'+tenantPhone;}
+      if(profile.whatsapp)tenantPhone=profile.whatsapp.replace(/\D/g,'');
+      const about=document.querySelector('#about .sub');if(profile.description)about.textContent=profile.description;
+    }
+    const {data,error}=await client.from('products').select('id,name,sku,category,description,specifications,capacity_ml,image_url,is_published').eq('company_id',tenantCompany.id).eq('is_published',true).order('sort_order').order('name');
+    if(error)throw error;
+    products=(data||[]).map(p=>({id:p.sku||p.id,name:p.name,category:p.category,type:p.category==='Caps & Closures'?'cap':'bottle',desc:p.description||'Contact us for product details.',spec:p.capacity_ml?`${p.capacity_ml} ml capacity`:((p.specifications||'Specifications available on request')),badge:p.category,image_url:p.image_url}));
+    document.querySelector('.section-head .kicker').textContent='Product catalogue';
     renderProducts();
-  }catch(err){console.warn('Could not load live product catalogue; showing demo entries.',err)}
+  }catch(err){console.warn('Could not load live company catalogue.',err)}
 }
 document.getElementById('year').textContent=new Date().getFullYear();renderProducts();loadPublishedProducts();
+let logoTapCount=0,logoTapTimer=null;document.getElementById('brandLogo').addEventListener('click',e=>{logoTapCount++;clearTimeout(logoTapTimer);logoTapTimer=setTimeout(()=>logoTapCount=0,2200);if(logoTapCount>=6){e.preventDefault();logoTapCount=0;location.href='/master-admin/';}});
 const themeModes=['system','light','dark'];
 function applyTheme(mode){const root=document.documentElement;if(mode==='system'){root.removeAttribute('data-theme')}else{root.setAttribute('data-theme',mode)}const btn=document.getElementById('themeToggle');if(btn){const icon=mode==='system'?'◐':mode==='light'?'☀':'☾';btn.innerHTML=icon+' <span>'+mode[0].toUpperCase()+mode.slice(1)+'</span>';btn.title='Theme: '+mode[0].toUpperCase()+mode.slice(1);btn.setAttribute('aria-label','Colour theme: '+mode+'. Tap to change theme.')}}
 function cycleTheme(){const current=document.documentElement.getAttribute('data-theme')||'system';const next=themeModes[(themeModes.indexOf(current)+1)%themeModes.length];try{localStorage.setItem('aalpha-theme',next)}catch(e){}applyTheme(next)}
