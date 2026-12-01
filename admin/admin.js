@@ -142,7 +142,13 @@
     } catch(err){status("companySettingsStatus",err.message||"Could not save settings.",true)} finally{btn.disabled=false}
   }
   async function startSession(session) {
-    user=session.user; await loadCompanies(); showApp(); await loadProducts(); await loadCompanySettings();
+    user=session.user;
+    // One shared sign-in page: the main-admin role determines the destination.
+    const {data:mainAdmin,error:roleError}=await supabase.from("main_admins")
+      .select("user_id").eq("user_id",user.id).eq("is_active",true).maybeSingle();
+    if(roleError) throw new Error("Could not verify your account role. Apply the multi-company database upgrade first.");
+    if(mainAdmin) { window.location.replace("../master-admin/"); return; }
+    await loadCompanies(); showApp(); await loadProducts(); await loadCompanySettings();
   }
   async function init() {
     if(!configured()) {

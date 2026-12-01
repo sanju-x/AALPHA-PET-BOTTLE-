@@ -113,3 +113,13 @@ Commit and push the complete project folder to GitHub. Cloudflare Pages should d
 - The main-admin role is checked server-side by the Edge Function and in the Main Admin UI. The logo's six-click behavior does not grant access.
 - The Supabase service-role key must remain in Supabase Edge Function secrets only.
 - This is an initial company/owner provisioning workflow. For production use, add an owner first-login password-change flow, password reset, audit log, and account suspension controls.
+
+
+## Shared admin sign-in (latest update)
+
+- All administrators use the same `/admin/` sign-in page.
+- After successful sign-in, the app checks `public.main_admins`. An active main-admin account is sent to `/master-admin/`; all other accounts are sent to their assigned company-owner panel at `/admin/`.
+- Visiting `/master-admin/` without an active signed-in session redirects to `/admin/`.
+- Main Admin can create companies and owner accounts. Company owners can edit their own company name, public contact details, homepage text, logo, cover image, and products. The public site keeps the shared Aalpha template/design across companies.
+- The current owner editor exposes content, images, and catalogue fields; it does not provide a free-form visual page builder or arbitrary layout/theme editing.
+- A real password cannot safely be provisioned by editing static website files. Set or invite the main-admin Auth account through the identity provider, then change it after the first login. Never place passwords or service-role keys in GitHub.
