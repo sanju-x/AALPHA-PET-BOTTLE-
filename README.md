@@ -123,3 +123,13 @@ Commit and push the complete project folder to GitHub. Cloudflare Pages should d
 - Main Admin can create companies and owner accounts. Company owners can edit their own company name, public contact details, homepage text, logo, cover image, and products. The public site keeps the shared Aalpha template/design across companies.
 - The current owner editor exposes content, images, and catalogue fields; it does not provide a free-form visual page builder or arbitrary layout/theme editing.
 - A real password cannot safely be provisioned by editing static website files. Set or invite the main-admin Auth account through the identity provider, then change it after the first login. Never place passwords or service-role keys in GitHub.
+
+
+## Main Admin: edit individual company accounts
+1. Run `supabase/company-management.sql` in Supabase SQL Editor.
+2. Deploy the new Edge Function: `supabase/functions/manage-company-admin/index.ts` as `manage-company-admin`.
+3. Ensure the function has the standard Supabase secrets `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY` configured in Edge Function secrets. Never place the service-role key in browser code or GitHub.
+4. Upload the updated project to GitHub and let Cloudflare Pages redeploy.
+5. Open `/master-admin/`. Each company card now has **Manage** for name, public slug, validity dates, active/suspended status, owner email and password reset. Blank owner email/password fields leave the existing credentials unchanged.
+
+Company expiry is stored in the database and shown in Main Admin. To enforce expiry on public websites and owner logins, the public-site and owner-auth flows must also check `valid_from`, `valid_until`, and `is_active`; this package adds the management controls but does not silently modify existing auth flows.
