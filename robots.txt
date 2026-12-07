@@ -1,2 +1,6 @@
 User-agent: *
 Allow: /
+Disallow: /admin/
+Disallow: /master-admin/
+Disallow: /login/
+Disallow: /setup/

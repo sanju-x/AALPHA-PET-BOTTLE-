@@ -1,85 +1,58 @@
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex,nofollow">
-<title>Aalpha Admin · Product Management</title>
-<style>
-:root{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#102b43;background:#eff7fc}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 10% 0,#d9f0ff,transparent 35%),#f3f8fc;min-height:100vh}
-button,input,textarea,select{font:inherit}button{cursor:pointer}.shell{max-width:1120px;margin:auto;padding:22px}
-header{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 18px;background:#ffffffc9;border:1px solid white;border-radius:18px;box-shadow:0 12px 36px #18486b12}
-.brand{display:flex;align-items:center;gap:12px}.brand img{width:48px;height:48px;object-fit:contain}.brand strong{display:block}.brand small{color:#71869a}
-.panel{margin-top:20px;background:#ffffffd9;border:1px solid white;border-radius:20px;padding:22px;box-shadow:0 12px 36px #18486b12}
-h1{font-size:25px;margin:0 0 6px}h2{font-size:18px;margin:0 0 16px}.muted{color:#6c8295;font-size:13px;line-height:1.6}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.field{display:flex;flex-direction:column;gap:6px}.field.full{grid-column:1/-1}label{font-size:11px;font-weight:800;letter-spacing:.7px;color:#536c81}
-input,textarea,select{width:100%;padding:12px;border:1px solid #d6e4ee;border-radius:11px;background:#fff;color:#102b43;outline-color:#1676b8}textarea{min-height:100px;resize:vertical}
-.btn{border:0;border-radius:11px;padding:11px 15px;font-weight:700;background:#1676b8;color:#fff}.btn.secondary{background:#e8f3fa;color:#17415f}.btn.danger{background:#fff0f0;color:#a42e35}.btn:disabled{opacity:.5;cursor:not-allowed}
-.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}.hidden{display:none!important}
-#loginPanel{max-width:460px;margin:50px auto}.status{padding:11px 13px;border-radius:10px;background:#edf6fc;color:#31546e;font-size:13px;margin-top:12px}.status.error{background:#fff0f0;color:#a42e35}.toolbar{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:18px 0}
-.product-list{display:grid;gap:10px}.product-row{display:flex;gap:13px;align-items:center;padding:12px;border:1px solid #e1edf5;border-radius:14px;background:#fff}.product-row img,.thumb{width:66px;height:66px;object-fit:cover;border-radius:10px;background:#edf6fc}.product-row .info{flex:1;min-width:0}.product-row strong{display:block}.product-row small{color:#70869a}
-.preview{width:110px;height:110px;object-fit:contain;border:1px dashed #b8d0e1;border-radius:14px;background:#f5fbff;padding:5px}
-footer{padding:22px 4px;color:#7b8fa0;font-size:12px}
-@media(max-width:650px){.shell{padding:12px}.panel{padding:16px}.grid{grid-template-columns:1fr}.field.full{grid-column:auto}header{padding:11px}.brand img{width:40px;height:40px}.product-row{align-items:flex-start}.product-row .actions{margin-top:8px}.product-row .btn{padding:8px 10px;font-size:12px}}
-</style>
-</head>
-<body>
-<div class="shell">
-<header><div class="brand"><img src="../assets/aalpha-logo.png" alt="Aalpha logo"><div><strong>Aalpha Admin</strong><small>Product catalogue management</small></div></div><button id="logoutBtn" class="btn secondary hidden">Sign out</button></header>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>Dashboard · Aalpha Platform</title>
+<link rel="stylesheet" href="../assets/css/base.css"><link rel="stylesheet" href="../assets/css/panel.css"></head>
+<body><div id="boot" class="center"><div id="bootMsg" class="msg">Loading…</div></div>
+<div id="blocked" class="center hidden"><div class="card auth-card"><h1 class="auth-h" id="bTitle">Plan expired</h1><p id="bText"></p><div class="card contact-box" id="bContact"></div><button class="btn sec" id="bOut" style="margin-top:14px">Sign out</button></div></div>
+<div class="app hidden" id="app">
+  <aside class="side" id="side">
+    <div class="brand"><div class="logo-mark" id="sideLogo">A</div><div><span id="sideName">My business</span><br><small>Owner dashboard</small></div></div>
+    <button class="nav on" data-view="overview">&#9638; Overview</button>
+    <button class="nav" data-view="website">&#127968; Website &amp; homepage</button>
+    <button class="nav" data-view="contact">&#9990; Contact &amp; social</button>
+    <button class="nav" data-view="products">&#128230; Products</button>
+    <button class="nav" data-view="account">&#128274; My account</button>
+    <div class="sp"></div><button class="nav" id="logout">&#8617; Sign out</button>
+  </aside>
+  <main class="panel">
+    <div class="top"><div class="row"><button class="btn sec menu-btn" id="menuBtn" aria-label="Menu">&#9776;</button><h1 id="title">Overview</h1></div></div>
+    <div id="expBanner" class="msg hidden"></div>
+    <div class="pub-bar hidden" id="pubBar"><div class="row"><span id="dirtyTag" class="badge">All changes published</span><div class="sp" style="flex:1"></div>
+      <button class="btn sec" id="previewBtn">Preview website</button><button class="btn sec" id="saveBtn">Save changes</button><button class="btn" id="publishBtn">Publish</button></div><div id="saveMsg" class="msg hidden" role="alert"></div></div>
 
-<section id="loginPanel" class="panel">
-<h1>Admin sign in</h1><p class="muted">Sign in with an account invited and approved by the Supabase project administrator.</p>
-<form id="loginForm" class="grid">
-<div class="field full"><label>EMAIL</label><input id="email" type="email" autocomplete="username" required></div>
-<div class="field full"><label>PASSWORD</label><input id="password" type="password" autocomplete="current-password" required></div>
-<div class="field full"><button class="btn" type="submit">Sign in</button></div>
-</form><div id="loginStatus" class="status">Admin access is controlled by company membership and database policies.</div>
-</section>
+    <section id="v-overview"><div class="stats" id="stats"></div>
+      <div class="card"><h2>Your website</h2><p><a id="siteLink" target="_blank" rel="noopener"></a></p><div class="row"><button class="btn sec" id="copySite">Copy website link</button><a class="btn sec" id="openSite" target="_blank" rel="noopener">Open website</a></div></div>
+      <div class="card" style="margin-top:14px"><h2>Setup checklist</h2><ul class="checks" id="checks"></ul></div></section>
 
-<section id="appPanel" class="hidden">
-<div class="panel">
-<h1>Product catalogue</h1><p class="muted">Add and update published products. Product image files are stored in Supabase Storage; product details are stored in the database.</p>
-<div class="toolbar"><div class="field" style="min-width:220px;flex:1"><label>COMPANY</label><select id="companySelect"></select></div><button id="newProductBtn" class="btn">＋ Add product</button></div>
-<div id="productList" class="product-list"></div><div id="appStatus" class="status">Loading products…</div>
+    <section id="v-website" class="hidden">
+      <div class="card"><h2>Branding images</h2><div class="grid2">
+        <div class="field"><label>Logo (PNG/JPG/WebP, max 8 MB)</label><div class="imgbox"><img id="logoPrev" alt="Logo preview"><div class="row"><label class="btn sm sec" style="margin:0;cursor:pointer">Upload / replace<input type="file" id="logoFile" accept="image/png,image/jpeg,image/webp" hidden></label><button class="btn sm bad" id="logoRm">Remove</button></div></div></div>
+        <div class="field"><label>Hero / cover image (PNG/JPG/WebP, max 8 MB)</label><div class="imgbox"><img id="coverPrev" alt="Cover preview"><div class="row"><label class="btn sm sec" style="margin:0;cursor:pointer">Upload / replace<input type="file" id="coverFile" accept="image/png,image/jpeg,image/webp" hidden></label><button class="btn sm bad" id="coverRm">Remove</button></div></div></div></div></div>
+      <div class="card" style="margin-top:14px"><h2>Homepage</h2><div class="grid2">
+        <div class="field"><label>Business name</label><input data-f="business_name" maxlength="120"></div><div class="field"><label>Tagline</label><input data-f="tagline" maxlength="120"></div>
+        <div class="field full"><label>Homepage headline</label><input data-f="hero_title" maxlength="180"></div>
+        <div class="field full"><label>Homepage description</label><textarea data-f="hero_description" maxlength="1000"></textarea></div>
+        <div class="field"><label>Call-to-action button text</label><input data-f="cta_text" maxlength="40" placeholder="e.g. Get a quote"></div><div></div>
+        <div class="field full"><label>About us</label><textarea data-f="description" maxlength="3000"></textarea></div>
+        <div class="field full"><label>Why choose us (one point per line; section is hidden if empty)</label><textarea data-f="why_choose_points" maxlength="1500"></textarea></div>
+        <div class="field full"><label>Manufacturing / quality information (hidden if empty)</label><textarea data-f="quality_info" maxlength="2000"></textarea></div>
+        <div class="field full"><label>Footer text</label><input data-f="footer_text" maxlength="300"></div></div></div></section>
+
+    <section id="v-contact" class="hidden"><div class="card"><h2>Contact details</h2><div class="grid2">
+      <div class="field"><label>Phone</label><input data-f="phone" maxlength="20"></div><div class="field"><label>WhatsApp (with country code)</label><input data-f="whatsapp" maxlength="20" placeholder="+91 …"><div class="hint">Product enquiries open WhatsApp on this number.</div></div>
+      <div class="field"><label>Public email</label><input data-f="email" type="email" maxlength="160"></div><div class="field"><label>Google Maps link (https://)</label><input data-f="map_url" maxlength="500"></div>
+      <div class="field full"><label>Address</label><textarea data-f="address" maxlength="300" style="min-height:70px"></textarea></div></div></div>
+      <div class="card" style="margin-top:14px"><h2>Social media links</h2><div class="grid2">
+        <div class="field"><label>Facebook</label><input data-s="facebook" placeholder="https://"></div><div class="field"><label>Instagram</label><input data-s="instagram" placeholder="https://"></div>
+        <div class="field"><label>YouTube</label><input data-s="youtube" placeholder="https://"></div><div class="field"><label>LinkedIn</label><input data-s="linkedin" placeholder="https://"></div>
+        <div class="field"><label>X (Twitter)</label><input data-s="x" placeholder="https://"></div><div class="field"><label>Website</label><input data-s="website" placeholder="https://"></div></div></div></section>
+
+    <section id="v-products" class="hidden"><div class="tools"><input id="pq" placeholder="Search products"><select id="pf"><option value="">All</option><option value="pub">Published</option><option value="draft">Unpublished</option><option value="feat">Featured</option></select><button class="btn" id="addProduct">+ Add product</button></div>
+      <div id="plist"></div><div id="pmsg" class="msg hidden"></div></section>
+
+    <section id="v-account" class="hidden"><div class="card" style="max-width:520px"><h2>Change my password</h2>
+      <form id="pwForm"><div class="field"><label>New password</label><div class="pw"><input id="mp1" type="password" autocomplete="new-password"><button type="button">Show</button></div><div class="hint" id="pwRule"></div></div>
+      <div class="field"><label>Confirm</label><div class="pw"><input id="mp2" type="password" autocomplete="new-password"><button type="button">Show</button></div></div><button class="btn" type="submit">Update password</button></form><div id="pwMsg" class="msg hidden"></div></div></section>
+  </main>
 </div>
-<div class="panel" id="companySettingsPanel">
-<h2>Website settings</h2><p class="muted">Update the information visitors see on your public company website.</p>
-<form id="companySettingsForm" class="grid">
-<div class="field"><label>COMPANY NAME</label><input id="publicCompanyName" maxlength="120" required></div>
-<div class="field"><label>TAGLINE</label><input id="publicTagline" maxlength="120" placeholder="e.g. Packaging solutions"></div>
-<div class="field"><label>PHONE NUMBER</label><input id="publicPhone" type="tel" placeholder="+91..."></div>
-<div class="field"><label>WHATSAPP NUMBER</label><input id="publicWhatsapp" type="tel" placeholder="+91..."></div>
-<div class="field"><label>PUBLIC EMAIL</label><input id="publicEmail" type="email"></div>
-<div class="field"><label>ADDRESS</label><input id="publicAddress" maxlength="250"></div>
-<div class="field full"><label>HOMEPAGE HEADLINE</label><input id="publicHeroTitle" maxlength="180" placeholder="Your company headline"></div>
-<div class="field full"><label>HOMEPAGE DESCRIPTION</label><textarea id="publicHeroDescription" maxlength="1000"></textarea></div>
-<div class="field full"><label>ABOUT THE COMPANY</label><textarea id="publicDescription" maxlength="2000"></textarea></div>
-<div class="field"><label>COMPANY LOGO (PNG/JPG/WEBP, MAX 8 MB)</label><input id="companyLogoFile" type="file" accept="image/png,image/jpeg,image/webp"><img id="companyLogoPreview" class="preview" alt="Logo preview"></div>
-<div class="field"><label>WEBSITE COVER IMAGE (PNG/JPG/WEBP, MAX 8 MB)</label><input id="companyCoverFile" type="file" accept="image/png,image/jpeg,image/webp"><img id="companyCoverPreview" class="preview" alt="Cover preview"></div>
-<div class="field full"><button class="btn" type="submit">Save website settings</button></div>
-</form><div id="companySettingsStatus" class="status">Changes appear on your public company link.</div>
-</div>
-<div class="panel hidden" id="editorPanel">
-<h2 id="editorTitle">Add product</h2>
-<form id="productForm" class="grid">
-<input type="hidden" id="productId">
-<div class="field"><label>PRODUCT NAME *</label><input id="productName" required maxlength="120" placeholder="e.g. 500 ml PET water bottle"></div>
-<div class="field"><label>PRODUCT CODE / SKU</label><input id="sku" maxlength="60" placeholder="e.g. AAL-W-500"></div>
-<div class="field"><label>CATEGORY *</label><select id="category" required><option>Water Bottles</option><option>Beverage Bottles</option><option>Caps &amp; Closures</option></select></div>
-<div class="field"><label>CAPACITY (ML)</label><input id="capacity" type="number" min="0" step="any" placeholder="Optional"></div>
-<div class="field full"><label>SHORT DESCRIPTION</label><textarea id="description" maxlength="2000" placeholder="Describe the product using verified information only."></textarea></div>
-<div class="field"><label>MAIN PRODUCT IMAGE</label><input id="imageFile" type="file" accept="image/png,image/jpeg,image/webp"></div>
-<div class="field"><label>IMAGE PREVIEW</label><img id="imagePreview" class="preview" alt="Product image preview"></div>
-<div class="field"><label>DISPLAY ORDER</label><input id="sortOrder" type="number" value="0"></div>
-<div class="field"><label>PUBLICATION STATUS</label><select id="published"><option value="true">Published</option><option value="false">Draft</option></select></div>
-<div class="field full"><label>ADDITIONAL VERIFIED SPECIFICATIONS (OPTIONAL)</label><textarea id="specifications" placeholder="Dimensions, weight, neck finish, colours, etc."></textarea></div>
-<div class="field full"><div class="actions"><button class="btn" type="submit">Save product</button><button id="cancelEditBtn" class="btn secondary" type="button">Cancel</button></div></div>
-</form><div id="editorStatus" class="status">Product details marked with * are required.</div>
-</div>
-</section>
-<footer>Keep the Supabase service-role key private. This admin uses the public anon/publishable key with Row Level Security.</footer>
-</div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="./config.js"></script>
-<script src="./admin.js"></script>
-</body></html>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script>
+<script src="../assets/js/config.js"></script><script src="../assets/js/common.js"></script><script src="./admin.js"></script></body></html>

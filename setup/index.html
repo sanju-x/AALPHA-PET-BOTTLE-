@@ -1,0 +1,19 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>One-time setup · Aalpha Platform</title>
+<link rel="stylesheet" href="../assets/css/base.css"><link rel="stylesheet" href="../assets/css/panel.css"></head>
+<body class="auth-bg"><main class="center"><div class="card auth-card">
+  <div class="brand"><div class="logo-mark">A</div><div>One-time setup<br><small class="hint">Create the Main Admin account</small></div></div>
+  <div id="done" class="hidden"><h1 class="auth-h">Setup already completed</h1><p>The Main Admin account exists. This page is permanently locked.</p><a class="btn" href="../login/">Go to sign in</a></div>
+  <form id="form" novalidate>
+    <h1 class="auth-h">Create Main Admin</h1>
+    <p class="hint">Works once. Needs the <strong>setup token</strong> printed by the deploy step (stored as the SETUP_TOKEN secret).</p>
+    <div class="field"><label for="token">Setup token</label><div class="pw"><input id="token" type="password" autocomplete="off"><button type="button">Show</button></div></div>
+    <div class="field"><label for="email">Main Admin email</label><input id="email" type="email" autocomplete="username"></div>
+    <div class="field"><label for="p1">Password (12+ characters, letters and numbers)</label><div class="pw"><input id="p1" type="password" autocomplete="new-password"><button type="button">Show</button></div></div>
+    <div class="field"><label for="p2">Confirm password</label><div class="pw"><input id="p2" type="password" autocomplete="new-password"><button type="button">Show</button></div></div>
+    <button class="btn" style="width:100%" id="go" type="submit">Create Main Admin</button>
+  </form>
+  <div id="status" class="msg hidden" role="alert"></div>
+</div></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script>
+<script src="../assets/js/config.js"></script><script src="../assets/js/common.js"></script><script src="./setup.js"></script></body></html>

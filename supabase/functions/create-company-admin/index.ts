@@ -1,63 +1,54 @@
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { corsHeaders } from '../_shared/cors.ts';
+// Main Admin only. One call creates: company + owner login + owner link + profile + draft + validity.
+import { checkDateOrder, cleanDate, cleanEmail, cleanPassword, cleanSlug, cleanText, dbError, handle, HttpError,
+  json, randomPassword, requireMainAdmin, siteUrl } from '../_shared/util.ts';
 
-const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
-  status, headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-});
+Deno.serve(handle(async (req, body) => {
+  const { admin } = await requireMainAdmin(req);
 
-Deno.serve(async (req) => {
-  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
-  if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
+  const name = cleanText(body.name, 'Business name', 2, 120);
+  const ownerName = cleanText(body.owner_name, 'Owner name', 2, 100);
+  const slug = cleanSlug(body.slug);
+  const email = cleanEmail(body.email);
+  const validFrom = cleanDate(body.valid_from, 'Validity start date')!;
+  const validUntil = cleanDate(body.valid_until, 'Validity expiry date', true);
+  checkDateOrder(validFrom, validUntil);
+  const mode = body.mode === 'invite' ? 'invite' : 'password';
+  const password = mode === 'password' ? cleanPassword(body.password) : randomPassword(20);
 
-  const url = Deno.env.get('SUPABASE_URL')!;
-  const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-  const authHeader = req.headers.get('Authorization') || '';
-  if (!authHeader.startsWith('Bearer ')) return json({ error: 'Sign in required.' }, 401);
+  const dup = await admin.from('companies').select('id').eq('slug', slug).maybeSingle();
+  if (dup.error) throw new HttpError(500, `Database error: ${dup.error.message}`);
+  if (dup.data) throw new HttpError(409, 'That public link ID is already used by another company.');
 
-  const admin = createClient(url, serviceKey, { auth: { persistSession: false } });
-  const tokenClient = createClient(url, Deno.env.get('SUPABASE_ANON_KEY')!, {
-    global: { headers: { Authorization: authHeader } }, auth: { persistSession: false }
+  // 1) Auth user
+  const created = await admin.auth.admin.createUser({
+    email, password, email_confirm: true,
+    user_metadata: { full_name: ownerName, role: 'owner', must_change_password: true },
   });
-  const { data: { user }, error: userError } = await tokenClient.auth.getUser();
-  if (userError || !user) return json({ error: 'Invalid session.' }, 401);
+  if (created.error || !created.data.user) {
+    const m = created.error?.message ?? '';
+    if (/already|registered|exists/i.test(m)) throw new HttpError(409, 'This email already has a login. Use a different owner email.');
+    throw new HttpError(400, m || 'Could not create the owner account.');
+  }
+  const userId = created.data.user.id;
 
-  const { data: mainAdmin } = await admin.from('main_admins').select('user_id')
-    .eq('user_id', user.id).eq('is_active', true).maybeSingle();
-  if (!mainAdmin) return json({ error: 'Main admin permission required.' }, 403);
-
-  let body: any;
-  try { body = await req.json(); } catch { return json({ error: 'Invalid JSON.' }, 400); }
-  const name = String(body.name || '').trim();
-  const slug = String(body.slug || '').trim().toLowerCase();
-  const email = String(body.email || '').trim().toLowerCase();
-  const password = String(body.password || '');
-  if (!name || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || !email || password.length < 10) {
-    return json({ error: 'Enter company name, a URL-safe slug, valid email and a password of at least 10 characters.' }, 400);
+  // 2) Company + profile + draft + membership in ONE database transaction
+  const tx = await admin.rpc('create_company_tx', {
+    p_name: name, p_slug: slug, p_owner_id: userId, p_owner_name: ownerName, p_owner_email: email,
+    p_valid_from: validFrom, p_valid_until: validUntil,
+  });
+  if (tx.error) {
+    const del = await admin.auth.admin.deleteUser(userId); // roll back the Auth user
+    if (del.error) console.error('Rollback failed for user', userId, del.error.message);
+    throw dbError(tx.error, 'Could not create the company');
   }
 
-  const { data: company, error: companyError } = await admin.from('companies')
-    .insert({ name, slug, is_active: true }).select('id,name,slug').single();
-  if (companyError) return json({ error: companyError.message }, 400);
-
-  const { data: created, error: createError } = await admin.auth.admin.createUser({
-    email, password, email_confirm: true, user_metadata: { company_name: name }
-  });
-  if (createError || !created.user) {
-    await admin.from('companies').delete().eq('id', company.id);
-    return json({ error: createError?.message || 'Could not create owner account.' }, 400);
+  // 3) Optional invitation link (works without any email/SMTP setup: you copy and send it yourself)
+  let inviteLink: string | null = null, warning: string | null = null;
+  if (mode === 'invite') {
+    const link = await admin.auth.admin.generateLink({ type: 'recovery', email, options: { redirectTo: `${siteUrl(req)}/login/` } });
+    if (link.error) warning = `Company created, but the invitation link failed: ${link.error.message}. Use "Send reset link" in Manage.`;
+    else inviteLink = link.data.properties.action_link;
   }
-
-  const { error: membershipError } = await admin.from('company_admins').insert({
-    company_id: company.id, user_id: created.user.id, role: 'admin', is_active: true
-  });
-  if (membershipError) {
-    await admin.auth.admin.deleteUser(created.user.id);
-    await admin.from('companies').delete().eq('id', company.id);
-    return json({ error: membershipError.message }, 400);
-  }
-
-  const { error: profileError } = await admin.from('company_profiles').insert({ company_id: company.id });
-  if (profileError) return json({ error: `Company and owner created, but profile setup failed: ${profileError.message}` }, 500);
-
-  return json({ company, owner: { id: created.user.id, email }, public_url: `/?company=${encodeURIComponent(slug)}`, admin_url: '/admin/' }, 201);
-});
+  return json({ company: { id: tx.data, name, slug }, owner: { id: userId, email, name: ownerName },
+    mode, invite_link: inviteLink, warning }, 201);
+}));

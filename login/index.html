@@ -1,0 +1,41 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>Sign in · Aalpha PET Bottle</title>
+<link rel="stylesheet" href="../assets/css/base.css"><link rel="stylesheet" href="../assets/css/panel.css"></head>
+<body class="auth-bg"><main class="center"><div class="card auth-card">
+  <div class="brand"><div class="logo-mark">A</div><div>Aalpha PET Bottle<br><small class="hint">Business platform sign in</small></div></div>
+
+  <form id="signinForm" novalidate>
+    <h1 class="auth-h">Sign in</h1>
+    <div class="field"><label for="email">Email</label><input id="email" type="email" autocomplete="username" required></div>
+    <div class="field"><label for="password">Password</label><div class="pw"><input id="password" type="password" autocomplete="current-password" required><button type="button">Show</button></div></div>
+    <button class="btn" style="width:100%" type="submit" id="signinBtn">Sign in</button>
+    <p class="hint"><a href="#" id="forgotLink">Forgot password?</a></p>
+  </form>
+
+  <form id="forgotForm" class="hidden" novalidate>
+    <h1 class="auth-h">Reset password</h1>
+    <div class="field"><label for="fEmail">Your login email</label><input id="fEmail" type="email" required></div>
+    <button class="btn" style="width:100%" type="submit">Send reset link</button>
+    <p class="hint"><a href="#" id="backLink">Back to sign in</a></p>
+    <p class="hint">If no email arrives, ask the admin to send you a reset link directly.</p>
+  </form>
+
+  <form id="setpwForm" class="hidden" novalidate>
+    <h1 class="auth-h">Set a new password</h1>
+    <p class="hint">Choose your own password to continue. <span id="pwRule"></span></p>
+    <div class="field"><label for="np1">New password</label><div class="pw"><input id="np1" type="password" autocomplete="new-password"><button type="button">Show</button></div></div>
+    <div class="field"><label for="np2">Confirm new password</label><div class="pw"><input id="np2" type="password" autocomplete="new-password"><button type="button">Show</button></div></div>
+    <button class="btn" style="width:100%" type="submit">Save password and continue</button>
+  </form>
+
+  <div id="blocked" class="hidden">
+    <h1 class="auth-h" id="blockedTitle">Access unavailable</h1>
+    <p id="blockedText"></p><div class="card contact-box" id="blockedContact"></div>
+    <button class="btn sec" id="blockedOut" style="margin-top:14px">Sign out</button>
+  </div>
+
+  <div id="status" class="msg hidden" role="alert"></div>
+  <p class="hint hidden" id="setupHint">First time? <a href="../setup/">Create the Main Admin account</a>.</p>
+</div></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script>
+<script src="../assets/js/config.js"></script><script src="../assets/js/common.js"></script><script src="./login.js"></script></body></html>

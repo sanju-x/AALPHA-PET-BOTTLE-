@@ -1,0 +1,32 @@
+# Optional: deploys the database migration and Edge Functions automatically whenever
+# you push changes under supabase/ to the main branch.
+# One-time: add 4 repository secrets (Settings > Secrets and variables > Actions):
+#   SUPABASE_ACCESS_TOKEN  (supabase.com > Account > Access Tokens)
+#   SUPABASE_DB_PASSWORD   (the database password you chose for the project)
+#   SUPABASE_PROJECT_REF   (kadcbdpezozhcmumyjor)
+#   SETUP_TOKEN            (any random string of 32+ characters you invent)
+name: Deploy Supabase backend
+on:
+  push:
+    branches: [main]
+    paths: ['supabase/**']
+  workflow_dispatch:
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - run: supabase link --project-ref "$PROJECT_REF"
+      - run: supabase db push
+      - run: supabase secrets set SETUP_TOKEN="${{ secrets.SETUP_TOKEN }}" --project-ref "$PROJECT_REF"
+      - run: |
+          for fn in bootstrap-main-admin create-company-admin manage-company-admin; do
+            supabase functions deploy "$fn" --project-ref "$PROJECT_REF" --no-verify-jwt
+          done

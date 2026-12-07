@@ -1,0 +1,10 @@
+# Edge Functions verify the caller's token themselves (see _shared/util.ts),
+# which also works with the newer "publishable" API keys.
+project_id = "kadcbdpezozhcmumyjor"
+
+[functions.bootstrap-main-admin]
+verify_jwt = false
+[functions.create-company-admin]
+verify_jwt = false
+[functions.manage-company-admin]
+verify_jwt = false
